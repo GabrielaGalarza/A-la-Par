@@ -1,0 +1,20 @@
+{
+  "integration": "codex",
+  "version": "0.4.19",
+  "installed_at": "2026-11-20T20:38:16.267666+00:00",
+  "files": {
+    ".agents/skills/sd3-analyst-brief/SKILL.md": "1c59810ab3bea12e2ebdeaa166f9c4076f9e27e796d48527c14d4cf23a5df26b",
+    ".agents/skills/sd3-analyst-checklist/SKILL.md": "0d81908d44c48f34e968b1e0a638c4fb4009b2ea49feea91e7d0a11e1cb5c00b",
+    ".agents/skills/sd3-analyst-clarify/SKILL.md": "f3390da35dfe63156f24908325b5def18959fa1aae0b9b0de5c44abe9160326c",
+    ".agents/skills/sd3-analyst-specify/SKILL.md": "3c84c76101945bd21a3ebea2383445a363b345a0cb27f2d121f6a908504da963",
+    ".agents/skills/sd3-architect-cdc/SKILL.md": "194ad45d5387540e62521431d4f558e38c63848bd097511e66b3ee732f7ba0dd",
+    ".agents/skills/sd3-architect-constitution/SKILL.md": "c24d7618cd277782eb30c716b05986dad702155fa09ec2e1106e240d063a2fe1",
+    ".agents/skills/sd3-architect-model/SKILL.md": "9990cef3d41c3cb028631d41b7be3a56e964fbb26e8c3df1eb8ae19888d24e3a",
+    ".agents/skills/sd3-architect-plan/SKILL.md": "aecde193ac465f6d91337ef311942cf38bf81435d469db4326a929662f7becbe",
+    ".agents/skills/sd3-architect-sources/SKILL.md": "33a9fe99703a39cabbf088a2e000ccb5c2fb608fb8ce22b0f29481e8382b282a",
+    ".agents/skills/sd3-engineer-implement/SKILL.md": "1ce013da9f19bf3bfe9212fd372c378057f23a8b06c9306660c5d48c3ca26e2e",
+    ".agents/skills/sd3-engineer-tasks/SKILL.md": "a2e5efe6f073e1293a573c24625dab4b0a0bfb44d6fabf571795c92402582966",
+    ".agents/skills/sd3-engineer-taskstoissues/SKILL.md": "409a664c69312ece05d4568d9b25e783b2e726593b4c18141206b1944764115e",
+    ".agents/skills/sd3-qa-analyze/SKILL.md": "0fa59b87956fdc5fd7adc027acb4ba01c2e706ea38401a5b7a1ea049b4ffc0fe"
+  }
+}
