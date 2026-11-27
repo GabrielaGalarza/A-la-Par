@@ -1,4 +1,4 @@
 <!-- SD3 START -->
-For additional context about technologies to be used, project structure,
-shell commands, and other important information, read the current plan
+Para el contexto técnico, la estructura y la guía de verificación de A la Par,
+consultar specs/001-organizacion-y-estudio/plan.md.
 <!-- SD3 END -->

@@ -31,7 +31,10 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+For each applicable principle in .sd3/memory/constitution.md, record the design
+decision and the evidence needed for review. For A la Par, check account ownership
+and direct links, source references and confirmed deletion, scheduling rules and
+undo, and private in-app notifications and history where applicable.
 
 ## Project Structure
 

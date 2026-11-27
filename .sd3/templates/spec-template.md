@@ -84,6 +84,10 @@
 
 ### Functional Requirements
 
+Link requirements to applicable principles in .sd3/memory/constitution.md.
+Include acceptance scenarios for the permitted and denied outcomes those principles
+require, including cross-account and unauthenticated access for private resources.
+
 - **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
 - **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
