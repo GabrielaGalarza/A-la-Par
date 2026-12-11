@@ -14,7 +14,7 @@
   "graphifyignore_patterns": 52,
   "git": {
     "source_owner": "git",
-    "source_hash": "a212b4868a4b95f68c1d549f27ef1fdba9e37497",
+    "source_hash": "d43a86af839665383a9e273dcbd6e482b5853f04",
     "branches": [
       "main"
     ],
@@ -27,7 +27,7 @@
     "source": "configured-default",
     "root": ".",
     "git_root": ".",
-    "head": "a212b4868a4b95f68c1d549f27ef1fdba9e37497",
+    "head": "d43a86af839665383a9e273dcbd6e482b5853f04",
     "candidate_count": null,
     "included_count": 0,
     "excluded_untracked_count": 0,
