@@ -1,0 +1,218 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A la Par</title>
+<style>
+:root{color-scheme:light;--navy:#173451;--accent:#126991;--surface:#fff;--background:#eef6fc;--border:#c6ddeb}
+*{box-sizing:border-box}body{margin:0;background:var(--background);color:var(--navy);font:1rem system-ui,sans-serif}header{background:var(--navy);color:white}header div,main{max-width:1050px;margin:auto;padding:1.2rem}header div{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}header strong{font-size:1.4rem}nav,.controls,.actions{display:flex;gap:.5rem;flex-wrap:wrap}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:.55rem;padding:.55rem .8rem;color:var(--navy)}button.primary,button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #329ed4;outline-offset:2px}section,form,article,.stat{background:var(--surface);border:1px solid var(--border);border-radius:1rem;padding:1rem;margin-block:.75rem}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));align-items:end;gap:.75rem}label{display:grid;gap:.3rem}input,select{min-width:0;padding:.5rem;border:1px solid var(--border);border-radius:.45rem;background:white}h1,h2,h3,p{margin-block:.25rem .7rem}.day{margin:1.1rem 0}.day ul{padding-left:1.2rem}.calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.6rem}.day{border:1px solid var(--border);border-radius:.65rem;padding:.65rem;background:#f7fbfe;margin:0;overflow-wrap:anywhere}.calendar{margin-top:.8rem}.stats{display:flex;gap:.65rem;flex-wrap:wrap}.stat{flex:1;min-width:145px}.stat strong{display:block;font-size:1.65rem}meter{width:100%}footer{max-width:1050px;margin:auto;padding:0 1.2rem 1.2rem} [hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div><strong>A la Par</strong><nav aria-label="Secciones"><button data-view="today">Mi día</button><button data-view="calendar">Calendario</button><button data-view="progress">Mi bitácora</button></nav></div></header>
+<main>
+<h1 id="heading">Mi día</h1>
+<p id="status" role="status"></p>
+<div id="today">
+<div class="controls"><label>Fecha <input id="selected" type="date"></label><button id="new" class="primary">Nueva actividad</button></div>
+<form id="editor" hidden>
+<label>Título<input name="title" required maxlength="120"></label>
+<label>Tipo<select name="type"><option>Tarea</option><option>Reunión</option></select></label>
+<label>Inicio<input name="start" type="datetime-local" required></label>
+<label>Fin<input name="end" type="datetime-local" required></label>
+<div class="actions"><button class="primary">Guardar</button><button id="cancel" type="button">Cancelar</button></div>
+</form>
+<div id="list"></div>
+</div>
+<div id="calendar" hidden>
+<div class="controls"><button id="previous">Anterior</button><button id="current">Hoy</button><button id="next">Siguiente</button><label>Vista<select id="mode"><option value="day">Día</option><option value="week">Semana</option><option value="month">Mes</option></select></label></div>
+<h2 id="range"></h2><div class="calendar" id="days"></div>
+</div>
+<div id="progress" hidden></div>
+</main>
+<footer>Versión para entrega. Los datos se guardan en este navegador cuando el almacenamiento local está disponible.</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const key = 'alp-entrega-v1';
+let items = [];
+try { items = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+const stamp = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const date = () => stamp(new Date()).slice(0, 10);
+const asDate = day => new Date(day + 'T12:00');
+const plus = (day, n) => { const d = asDate(day); d.setDate(d.getDate() + n); return stamp(d).slice(0, 10); };
+const label = (day, options) => asDate(day).toLocaleDateString('es-AR', options);
+let selected = date(), anchor = selected, editing = null, view = 'today';
+const tabs = [...document.querySelectorAll('[data-view]')];
+const form = $('editor');
+function node(tag, value, parent) {
+  const element = document.createElement(tag);
+  if (value !== null) element.textContent = value;
+  parent.append(element);
+  return element;
+}
+function action(parent, title, callback) {
+  const button = node('button', title, parent);
+  button.addEventListener('click', callback);
+}
+function save(message) {
+  try { localStorage.setItem(key, JSON.stringify(items)); }
+  catch { message += ' Los cambios duran hasta que cierres esta página.'; }
+  $('status').textContent = message;
+  render();
+}
+function onDay(day) {
+  return items.filter(i => i.start < plus(day, 1) + 'T00:00' && i.end > day + 'T00:00')
+    .sort((a,b) => a.start.localeCompare(b.start));
+}
+function when(i, day) {
+  const start = i.start.slice(0,10) < day ? '00:00' : i.start.slice(11);
+  const end = i.end.slice(0,10) > day ? '24:00' : i.end.slice(11);
+  return start + ' a ' + end;
+}
+function openEditor(item) {
+  editing = item?.id ?? null;
+  form.elements.title.value = item?.title ?? '';
+  form.elements.type.value = item?.type ?? 'Tarea';
+  form.elements.start.value = item?.start ?? selected + 'T09:00';
+  form.elements.end.value = item?.end ?? selected + 'T10:00';
+  form.hidden = false;
+  form.elements.title.focus();
+}
+function renderToday() {
+  $('selected').value = selected;
+  const list = $('list');
+  list.replaceChildren();
+  const activities = onDay(selected);
+  if (!activities.length) node('p', 'No hay actividades para este día.', list);
+  activities.forEach(i => {
+    const card = node('article', null, list);
+    node('h2', i.title, card);
+    node('p', i.type + ' · ' + when(i, selected) + (i.done ? ' · Completada' : ''), card);
+    const ms = i.ms + (i.timer ? Date.now() - i.timer : 0);
+    node('p', 'Tiempo registrado: ' + Math.floor(ms / 60000) + ' min', card);
+    const buttons = node('div', null, card);
+    buttons.className = 'actions';
+    action(buttons, 'Editar', () => openEditor(i));
+    if (i.type === 'Tarea') action(buttons, i.done ? 'Reabrir' : 'Completar', () => {
+      i.done = !i.done;
+      if (i.done && i.timer) { i.ms += Date.now() - i.timer; i.timer = null; }
+      save(i.done ? 'Tarea completada.' : 'Tarea reabierta.');
+    });
+    if (!i.done) action(buttons, i.timer ? 'Detener temporizador' : 'Iniciar temporizador', () => {
+      if (i.timer) { i.ms += Date.now() - i.timer; i.timer = null; }
+      else if (items.some(other => other.timer)) { $('status').textContent = 'Detené el temporizador activo primero.'; return; }
+      else i.timer = Date.now();
+      save(i.timer ? 'Temporizador iniciado.' : 'Tiempo registrado.');
+    });
+    action(buttons, 'Eliminar', () => {
+      if (!confirm('¿Eliminar esta actividad?')) return;
+      items = items.filter(other => other.id !== i.id);
+      if (editing === i.id) form.hidden = true;
+      save('Actividad eliminada.');
+    });
+  });
+}
+function bounds() {
+  const d = asDate(anchor);
+  if ($('mode').value === 'day') return [anchor, 1];
+  if ($('mode').value === 'week') return [plus(anchor, -((d.getDay() + 6) % 7)), 7];
+  return [anchor.slice(0,7) + '-01', new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()];
+}
+function renderCalendar() {
+  const [first, count] = bounds();
+  const format = {day:'numeric', month:'long', year:'numeric'};
+  $('range').textContent = count === 1 ? label(first, format) : label(first, format) + ' al ' + label(plus(first, count - 1), format);
+  const days = $('days');
+  days.replaceChildren();
+  for (let index = 0; index < count; index++) {
+    const day = plus(first, index);
+    const card = node('div', null, days);
+    card.className = 'day';
+    action(card, label(day, {weekday:'short', day:'numeric'}), () => { selected = day; setView('today'); });
+    const activities = onDay(day);
+    if (activities.length) {
+      const list = node('ul', null, card);
+      activities.forEach(i => node('li', when(i, day) + ' · ' + i.title + (i.done ? ' ✓' : ''), list));
+    }
+  }
+}
+function renderProgress() {
+  const panel = $('progress');
+  panel.replaceChildren();
+  const tasks = items.filter(i => i.type === 'Tarea');
+  const done = tasks.filter(i => i.done).length;
+  const stats = node('div', null, panel);
+  stats.className = 'stats';
+  for (const [title, amount] of [['Tareas', tasks.length], ['Completadas', done], ['Pendientes', tasks.length - done]]) {
+    const card = node('div', title, stats);
+    card.className = 'stat';
+    node('strong', String(amount), card);
+  }
+  const section = node('section', null, panel);
+  node('h2', 'Minutos registrados por tarea', section);
+  if (!tasks.length) node('p', 'Creá una tarea en Mi día para empezar.', section);
+  const max = Math.max(1, ...tasks.map(i => Math.floor(i.ms / 60000)));
+  tasks.forEach(i => {
+    const minutes = Math.floor(i.ms / 60000);
+    const row = node('label', i.title + ' · ' + minutes + ' min', section);
+    const bar = node('meter', null, row);
+    bar.max = max;
+    bar.value = minutes;
+  });
+}
+function render() {
+  if (view === 'today') renderToday();
+  if (view === 'calendar') renderCalendar();
+  if (view === 'progress') renderProgress();
+}
+function setView(next) {
+  view = next;
+  form.hidden = true;
+  $('status').textContent = '';
+  tabs.forEach(tab => {
+    const active = tab.dataset.view === view;
+    $(tab.dataset.view).hidden = !active;
+    tab.setAttribute('aria-pressed', active);
+    if (active) $('heading').textContent = tab.textContent;
+  });
+  render();
+}
+function move(direction) {
+  const mode = $('mode').value;
+  if (mode === 'month') {
+    const d = asDate(bounds()[0]);
+    d.setMonth(d.getMonth() + direction);
+    anchor = stamp(d).slice(0, 10);
+  } else anchor = plus(anchor, direction * (mode === 'week' ? 7 : 1));
+  render();
+}
+tabs.forEach(tab => tab.onclick = () => { if (tab.dataset.view === 'calendar' && view === 'today') anchor = selected; setView(tab.dataset.view); });
+$('selected').onchange = e => { if (e.target.value) { selected = e.target.value; form.hidden = true; render(); } };
+$('new').onclick = () => openEditor();
+$('cancel').onclick = () => { form.hidden = true; };
+$('mode').onchange = render;
+$('previous').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('current').onclick = () => { anchor = date(); render(); };
+form.onsubmit = e => {
+  e.preventDefault();
+  const {title, type, start, end} = Object.fromEntries(new FormData(form));
+  if (!title.trim() || end <= start) {
+    $('status').textContent = 'Ingresá un título y una hora de fin posterior al inicio.';
+    return;
+  }
+  const overlap = items.some(i => i.id !== editing && i.start < end && i.end > start);
+  const existing = items.find(i => i.id === editing);
+  const values = {title:title.trim(), type, start, end};
+  if (existing) Object.assign(existing, values);
+  else items.push({...values, id: crypto.randomUUID?.() ?? String(Date.now()), done:false, ms:0, timer:null});
+  selected = start.slice(0,10);
+  form.hidden = true;
+  save(overlap ? 'Actividad guardada con un horario superpuesto.' : 'Actividad guardada.');
+};
+setView('today');
+</script>
+</body>
+</html>
